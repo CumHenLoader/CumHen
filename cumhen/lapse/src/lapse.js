@@ -794,6 +794,10 @@ async function double_free_reqs2() {
     race_out.fill(-1);
     poll_out[0] = -1;
 
+    if (verbose) {
+      logger.sync('mark worker-exec-pre');
+    }
+
     const race_task = race_worker.execute('aio_delete', verbose);
 
     if (verbose) {
@@ -808,6 +812,7 @@ async function double_free_reqs2() {
 
     if (verbose) {
       logger.debug('worker handoff: acked');
+      logger.sync('mark ack-read');
     }
 
     if (gate_ret.eq(-1) || ack_ret.eq(-1)) {
@@ -849,6 +854,7 @@ async function double_free_reqs2() {
 
     if (verbose) {
       logger.debug(`suspend worker ${wtid}: ${suspend_ret}`);
+      logger.sync(`mark suspend ${suspend_ret}`);
     }
 
     let won_race_this = false;
@@ -894,12 +900,14 @@ async function double_free_reqs2() {
           // data may alias
           if (verbose) {
             logger.debug('main delete: enter');
+            logger.sync('mark main-delete-enter');
           }
 
           fn.aio_multi_delete.invoke(which_id_addr, 1, race_out_addr);
 
           if (verbose) {
             logger.debug('main delete: returned');
+            logger.sync('mark main-delete-returned');
           }
 
           won_race_this = true;
@@ -914,6 +922,7 @@ async function double_free_reqs2() {
 
           if (verbose) {
             logger.debug(`resume worker ${wtid}: ${resume_ret}`);
+            logger.sync(`mark resume-done ${resume_ret}`);
           }
         }
       }
@@ -944,7 +953,9 @@ async function double_free_reqs2() {
 
         // RESTORE: double freed memory has been reclaimed with harmless data
         // PANIC: 0x80 malloc zone pointers aliased
+        logger.sync('mark reclaim-enter');
         find_rthdr_twins();
+        logger.sync('mark reclaim-done');
 
         logger.info(`Found rthdr twins: ${rthdr_twins} !!`);
 
