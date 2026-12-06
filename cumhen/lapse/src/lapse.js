@@ -704,17 +704,25 @@ async function double_free_reqs2() {
     fn.setsockopt.invoke(connected_sock, SOL_SOCKET, SO_RCVBUF, conn_rcvbuf_addr, 4);
     mem.free(conn_rcvbuf_addr);
 
+    // A short receive timeout lets the peer side be drained later without
+    // hanging if the queue is already empty. fcntl/ioctl non-blocking modes
+    // are denied on PS4 sockets.
+    const rcvtimeo_addr = mem.alloc(16);
+    arw.view(rcvtimeo_addr).setBInt(0, 0, true); // tv_sec
+    arw.view(rcvtimeo_addr).setBInt(8, 50000, true); // tv_usec = 50 ms
+    fn.setsockopt.invoke(connected_sock, SOL_SOCKET, SO_RCVTIMEO, rcvtimeo_addr, 16);
+    mem.free(rcvtimeo_addr);
+
     // force soclose() to sleep
     if (fn.setsockopt.invoke(client_sock, SOL_SOCKET, SO_LINGER, client_linger.addr, linger.sizeof) === -1) {
       throw new SyscallError(`Unable to set socket option for fd ${client_sock} !!`);
     }
 
     // SO_LINGER only blocks while the send buffer still holds unacknowledged
-    // bytes, so leave the peer's receive window closed by never reading from
-    // connected_sock and filling the client's send queue until the send fails
-    // with EAGAIN. Without this the loopback peer ACKs the FIN immediately and
-    // the worker's final _fdrop()/soclose() completes in ~2 ms, far too fast to
-    // suspend it inside the syscall.
+    // bytes, so keep the peer's receive window closed by never draining the
+    // accepted socket and fill the client's send queue. Without this the
+    // loopback peer ACKs the FIN immediately and the worker's final
+    // _fdrop()/soclose() completes in ~2 ms, too fast to race.
     //
     // Both fcntl(F_SETFL, O_NONBLOCK) and ioctl(FIONBIO) return EACCES on a
     // connected PS4 socket, so the descriptor is never switched: each send
@@ -827,11 +835,15 @@ async function double_free_reqs2() {
       throw new SyscallError('Unable to yield scheduler !!');
     }
 
-    // Both threads share core 7. nanosleeping here hands the core to the
-    // worker so it can enter aio_multi_delete(), unlink the request and park
-    // inside soclose() waiting for the linger drain. Without this pause the
-    // suspend below can land before the worker has even looked the id up,
-    // which turns the second delete into a plain single free.
+    // Both threads share core 7. This sleep hands the core to the worker so it
+    // can enter aio_multi_delete() and park inside soclose() waiting for the
+    // linger drain of the filled send queue.
+    //
+    // Never suspend the worker here. aio_multi_delete() still owns the batch
+    // lock while the socket close runs, so a suspended worker blocks the
+    // second delete on that lock forever: the previous run hung immediately
+    // after 'main delete: enter'. Letting the worker sleep in linger instead
+    // leaves the batch lock free for the main thread.
     if (verbose) {
       logger.debug('settle: nanosleep 2 ms');
     }
@@ -842,79 +854,32 @@ async function double_free_reqs2() {
       logger.debug('settle: done');
     }
 
-    if (fn.sched_yield.invoke() === -1) {
-      throw new SyscallError('Unable to yield scheduler !!');
-    }
-
-    // Both threads share core 7. After the yield the worker either sleeps
-    // inside soclose() or has already completed. Catch it in the former case.
-    let suspend_ret = -1;
-
-    if (wtid > 0 && fn.thr_suspend_ucontext !== undefined && fn.thr_resume_ucontext !== undefined) {
-      suspend_ret = fn.thr_suspend_ucontext.invoke(wtid);
-    }
-
-    const suspended = suspend_ret === 0;
-
-    if (verbose) {
-      logger.debug(`suspend worker ${wtid}: ${suspend_ret}`);
-    }
+    // The worker writes race_out[1] only after aio_multi_delete() returns, so
+    // while it is still 0xffffffff the worker is parked inside soclose() and
+    // the request is still resolvable: exactly the window the second delete
+    // needs.
+    const worker_inside = race_out[1] === 0xffffffff;
 
     let won_race_this = false;
 
-    // Only a successfully suspended worker can be raced. If suspend failed
-    // the worker has already finished its delete, so the extra delete would
-    // only free an already-reaped request.
-    if (suspended) {
-      try {
-        // Never call aio_multi_poll() here. On 14.04 the request entry slot is
-        // already NULLed once the worker is inside aio_multi_delete(), so
-        // polling the id NULL-derefs the kernel and panics (every run did).
-        // The worker writes race_out[1] only after its delete returns, so when
-        // it is still 0xffffffff the worker is parked inside soclose() with
-        // the request unlinked but its slot still live: exactly the window the
-        // second delete needs.
-        const worker_inside = race_out[1] === 0xffffffff;
-        logger.debug(`worker inside delete: ${worker_inside}`);
-
-        if (worker_inside) {
-          // PANIC: double free on the 0x80 malloc zone. important kernel
-          // data may alias
-          if (verbose) {
-            logger.debug('main delete: enter');
-            logger.sync('mark main-delete-enter');
-          }
-
-          fn.aio_multi_delete.invoke(which_id_addr, 1, race_out_addr);
-
-          if (verbose) {
-            logger.debug('main delete: returned');
-            logger.sync('mark main-delete-returned');
-          }
-
-          won_race_this = true;
-        }
-      } finally {
-        if (wtid > 0 && fn.thr_resume_ucontext !== undefined) {
-          if (verbose) {
-            logger.debug('resume: enter');
-          }
-
-          const resume_ret = fn.thr_resume_ucontext.invoke(wtid);
-
-          if (verbose) {
-            logger.debug(`resume worker ${wtid}: ${resume_ret}`);
-          }
-        }
-      }
-    } else {
+    if (worker_inside) {
+      // PANIC: double free on the 0x80 malloc zone. important kernel data may
+      // alias
       if (verbose) {
-        logger.debug('suspend failed; worker already finished its delete');
+        logger.debug('worker inside delete: true; main delete: enter');
+        logger.sync('mark main-delete-enter');
       }
 
-      if (wtid > 0 && fn.thr_resume_ucontext !== undefined) {
-        fn.thr_resume_ucontext.invoke(wtid);
+      fn.aio_multi_delete.invoke(which_id_addr, 1, race_out_addr);
+
+      if (verbose) {
+        logger.debug('main delete: returned');
+        logger.sync('mark main-delete-returned');
       }
+
+      won_race_this = true;
+    } else if (verbose) {
+      logger.debug(`worker already left delete: 0x${(race_out[1] >>> 0).toString(16)}`);
     }
 
     await race_task;
