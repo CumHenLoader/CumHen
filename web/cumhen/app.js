@@ -22,12 +22,12 @@
 
   if (fw === 1404) {
     hintEl.textContent =
-      "14.04 detected. Primary lane: LAPSE — AIO submit/delete race into " +
-      "kernel R/W and root, then the PS4HEN build 189 payload.";
+      "14.04 detected. Primary lane: afterglow — dump-verified 14.04 kernel " +
+      "offsets, then the HEN payload. LAPSE is kept as a second lane.";
     beginEl.disabled = false;
     if (altEl) {
       altEl.hidden = false;
-      altEl.textContent = "Run the dce / glycerin probe instead";
+      altEl.textContent = "Run the LAPSE lane instead (AIO race, still losing)";
     }
   } else if (fw) {
     hintEl.textContent =
@@ -43,14 +43,14 @@
     beginEl.addEventListener("click", function () {
       beginEl.disabled = true;
       beginEl.textContent = "Starting";
-      location.href = "lapse/index.html?auto=1&_t=" + Date.now();
+      location.href = "../chain/1404/aio/index.html?_t=" + Date.now();
     });
   }
 
   if (altEl) {
     altEl.addEventListener("click", function (e) {
       e.preventDefault();
-      location.href = "dce/index.html?_t=" + Date.now();
+      location.href = "lapse/index.html?auto=1&_t=" + Date.now();
     });
   }
 })();
