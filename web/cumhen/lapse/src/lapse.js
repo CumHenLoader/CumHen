@@ -889,23 +889,16 @@ async function double_free_reqs2() {
 
         if (!worker_inside) {
           if (verbose) {
-            logger.debug('worker already finished delete; skipping poll');
+            logger.debug('worker already finished delete; skipping second delete');
           }
         } else {
-          if (verbose) {
-            logger.debug('poll: enter');
-            logger.sync('mark poll-pre');
-          }
-
-          fn.aio_multi_poll.invoke(which_id_addr, 1, poll_out.buffer.data());
-
-          const poll_err = poll_out[0] >>> 0;
-          logger.debug(`poll_err: 0x${poll_err.toString(16)}`);
-
-          if (verbose) {
-            logger.sync(`mark poll-post 0x${poll_err.toString(16)}`);
-          }
-
+          // Do NOT call aio_multi_poll() here. On 14.04 every run panicked
+          // inside the poll while the worker was suspended in the delete
+          // (last line was always 'mark poll-pre'). The worker writes
+          // race_out[1] only after its syscall returns, so
+          // race_out[1] === 0xffffffff already proves the delete has not
+          // completed, and the peer TCP state tells us whether the close has
+          // progressed. That is enough to gate the second delete.
           const info_addr = mem.alloc(TCP_INFO_SIZE);
 
           const info_size_addr = mem.alloc(4);
@@ -932,7 +925,7 @@ async function double_free_reqs2() {
           // Only take the second delete when the worker is still parked in
           // soclose() and the peer has observed the close (state left
           // ESTABLISHED). Otherwise we would be freeing a live request.
-          if (poll_err !== SCE_KERNEL_ERROR_ESRCH && tcp_state !== TCPS_ESTABLISHED) {
+          if (tcp_state !== TCPS_ESTABLISHED) {
             // PANIC: double free on the 0x80 malloc zone. important kernel
             // data may alias
             if (verbose) {
