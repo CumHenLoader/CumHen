@@ -1,0 +1,12 @@
+{
+ "binloader": true,
+ "debug": false,
+ "fps": false,
+ "ftp": true,
+ "klog": true,
+ "patches": true,
+ "plugins": true,
+ "remote": true,
+ "rest": true,
+ "updateblock": false
+}

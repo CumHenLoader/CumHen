@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Cache-Control" content="no-store, max-age=0">
+<title>CumHen — 14.04</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <img class="logo" src="logo.webp" alt="" width="34" height="34">
+    <span class="wordmark">CUMHEN<span class="dot">.</span></span>
+    <span class="tag">homebrew enabler</span>
+    <span class="spacer"></span>
+    <span class="tag" id="build">build 0.2</span>
+  </header>
+
+  <div class="grid">
+    <aside class="side">
+      <h2>This console</h2>
+      <dl class="readout">
+        <dt>Device</dt>
+        <dd id="device">reading…</dd>
+        <dt>Firmware</dt>
+        <dd><span class="pill" id="fw">unknown</span></dd>
+        <dt>Host</dt>
+        <dd id="host">—</dd>
+        <dt>Kernel</dt>
+        <dd id="kernel">14.04 / dump-verified</dd>
+        <dt>Payload</dt>
+        <dd>PS4HEN 2.2.0 b189</dd>
+        <dt>Stage</dt>
+        <dd><span class="pill" id="cfgpill">LAPSE</span></dd>
+      </dl>
+    </aside>
+
+    <main>
+      <h1>Run the enabler <em>on your own terms.</em></h1>
+      <p class="lede">
+        CumHen boots the 14.04 chain from this page, then starts the native
+        PS4HEN 2.2.0 build 189 payload. The payload carries the homebrew
+        enabler, the plugin system and the kernel patch set below.
+      </p>
+
+      <div class="action">
+        <button class="begin" id="begin" disabled>Initiate</button>
+        <p class="hint" id="hint">Detecting the console firmware from the browser user agent…</p>
+      </div>
+      <p class="hint" style="margin-top:14px">
+        <a href="#" id="alt" hidden>Run the kqueue lane instead (experimental)</a>
+      </p>
+
+      <section class="feat">
+        <div class="feat-head">
+          <h2>Payload features</h2>
+          <span class="tag" id="featcount">PS4HEN 2.2.0</span>
+        </div>
+
+        <div class="feat-col">
+          <h3>Enabler</h3>
+          <p>Jailbreak &amp; sandbox escape</p>
+          <p>Debug settings menu</p>
+          <p>Debug trophies</p>
+          <p>sys_dynlib_dlsym patch</p>
+        </div>
+
+        <div class="feat-col">
+          <h3>System</h3>
+          <p>Plugin loader <i>.prx</i></p>
+          <p>External HDD &amp; format support</p>
+          <p>Rest mode support</p>
+          <p>Remote Play &amp; remote package install</p>
+        </div>
+
+        <div class="feat-col">
+          <h3>Patches</h3>
+          <p>Bypass firmware checks</p>
+          <p>Block system updates</p>
+          <p>UART enabler</p>
+          <p>Never disable screenshot</p>
+          <p>Disable ASLR</p>
+        </div>
+      </section>
+
+      <p class="hint" style="margin-top:14px">
+        PS4HEN writes its settings to <code>/data/hen/hen.ini</code> and its
+        plugins to <code>/data/hen/</code> on first start.
+      </p>
+
+      <div class="notes">
+        <section>
+          <h3>1 — Verify</h3>
+          <p>The page checks the firmware and refuses to run a chain on a build it was not made for.</p>
+        </section>
+        <section>
+          <h3>2 — Strike</h3>
+          <p>WebKit reaches the kernel, offsets resolve against the 14.04 image, patches land.</p>
+        </section>
+        <section>
+          <h3>3 — Load</h3>
+          <p>PS4HEN build 189 starts after root and installs the enabler in-process.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <footer>
+    <span>CUMHEN — 14.04</span>
+    <span class="spacer"></span>
+    <span>Made by Whitelist and Plide</span>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

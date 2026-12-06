@@ -1,0 +1,56 @@
+(function () {
+  var ua = navigator.userAgent || "";
+  var m = /playstation\s*4[\/ ](\d+)\.(\d+)/i.exec(ua);
+  var fw = m ? (+m[1]) * 100 + (+m[2]) : 0;
+  var label = m ? m[1] + "." + m[2] : "unknown";
+
+  var deviceEl = document.getElementById("device");
+  var fwEl = document.getElementById("fw");
+  var hostEl = document.getElementById("host");
+  var hintEl = document.getElementById("hint");
+  var beginEl = document.getElementById("begin");
+  var altEl = document.getElementById("alt");
+  var stagePill = document.getElementById("cfgpill");
+
+  deviceEl.textContent = /playstation/i.test(ua)
+    ? "PlayStation 4"
+    : "Unknown browser";
+  hostEl.textContent = location.host || "local file";
+
+  fwEl.textContent = label;
+  fwEl.className = "pill " + (fw === 1404 ? "ok" : "bad");
+
+  if (fw === 1404) {
+    hintEl.textContent =
+      "14.04 detected. Primary lane: LAPSE — AIO submit/delete race into " +
+      "kernel R/W and root, then the PS4HEN build 189 payload.";
+    beginEl.disabled = false;
+    if (altEl) {
+      altEl.hidden = false;
+      altEl.textContent = "Run the dce / glycerin probe instead";
+    }
+  } else if (fw) {
+    hintEl.textContent =
+      "This build is " + label + ". CumHen currently ships a 14.04 chain only.";
+    beginEl.disabled = true;
+  } else {
+    hintEl.textContent =
+      "Open this page in the PS4 browser. Desktop browsers are read-only.";
+    beginEl.disabled = true;
+  }
+
+  if (beginEl) {
+    beginEl.addEventListener("click", function () {
+      beginEl.disabled = true;
+      beginEl.textContent = "Starting";
+      location.href = "lapse/index.html?auto=1&_t=" + Date.now();
+    });
+  }
+
+  if (altEl) {
+    altEl.addEventListener("click", function (e) {
+      e.preventDefault();
+      location.href = "dce/index.html?_t=" + Date.now();
+    });
+  }
+})();

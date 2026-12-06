@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<pre id="out">loading</pre>
+<script>
+  window.__errs = [];
+  window.onerror = function (message, source, line, column) {
+    window.__errs.push(String(message) + " @" + line + ":" + column);
+    return true;
+  };
+  window.logger = {
+    verbose: false,
+    init: function () {},
+    info: function () {},
+    error: function () {},
+    debug: function () {},
+    log: function () {},
+  };
+  window.impl = {};
+</script>
+<script src="../lapse/src/misc.js"></script>
+<script src="../lapse/src/userland.js"></script>
+<script>
+  var text = "ERR=" + JSON.stringify(window.__errs);
+  text += "\narw=" + typeof arw;
+  if (typeof arw === "object") {
+    text += " init=" + typeof arw.init + " addrof=" + typeof arw.addrof +
+      " view=" + typeof arw.view + " carrier=" + String(arw.carrier);
+  }
+  text += "\nBInt=" + typeof BInt + " Struct=" + typeof Struct;
+  document.getElementById("out").textContent = text;
+</script>
