@@ -71,7 +71,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         message = fmt % args
         # keep the console readable: drop the /health spam
-        if "/health" in message:
+        if "/health" in message or "/v1/models" in message:
             return
         try:
             os.makedirs(LOG_DIR, exist_ok=True)
@@ -111,6 +111,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/":
             self.send_response(302)
             self.send_header("Location", "/cumhen/")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if path == "/v1/models":
+            # The local opencode CLI probes this every 30 s; answer it instead
+            # of filling the access log with 404s.
+            self._json({"object": "list", "data": []})
+            return
+        if path == "/favicon.ico":
+            self.send_response(302)
+            self.send_header("Location", "/cumhen/logo.webp")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if path in ("/cumhen/recon", "/cumhen/recon/"):
+            # Older chain builds used history.replaceState(..., "../recon/");
+            # a navigation here is harmless and must not surface as a 404.
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if path.startswith("/cumhen/lapse/auto="):
+            # A missing '?' (typed or truncated URL) used to 404 the whole run.
+            self.send_response(302)
+            self.send_header("Location", "/cumhen/lapse/?auto=" + path.split("auto=", 1)[1])
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             return
