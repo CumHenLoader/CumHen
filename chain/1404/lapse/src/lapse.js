@@ -858,38 +858,17 @@ async function double_free_reqs2() {
     // return ESRCH and the extra delete would be unsafe.
     if (suspended) {
       try {
-        if (verbose) {
-          logger.debug('poll: enter');
-        }
-
-        fn.aio_multi_poll.invoke(which_id_addr, 1, poll_out.buffer.data());
-
-        const poll_err = poll_out[0] >>> 0;
-        logger.debug(`poll_err: 0x${poll_err.toString(16)}`);
-
-        const info_addr = mem.alloc(TCP_INFO_SIZE);
-
-        const info_size_addr = mem.alloc(4);
-        arw.view(info_size_addr).setInt32(0, TCP_INFO_SIZE, true);
-
-        if (fn.getsockopt.invoke(connected_sock, IPPROTO_TCP, TCP_INFO, info_addr, info_size_addr) === -1) {
-          throw new SyscallError(`Unable to get socket option for fd ${connected_sock} !!`);
-        }
-
-        const tcp_state = arw.view(info_addr).getInt8(0);
-        logger.debug(`tcp_state: ${tcp_state}`);
-
-        mem.free(info_addr);
-        mem.free(info_size_addr);
-
-        // The worker writes race_out[1] only after aio_multi_delete() returns.
-        // While it is still 0xffffffff the worker is parked inside soclose()
-        // with the request already unlinked but its slot still live, which is
-        // exactly the window the second delete needs.
+        // Never call aio_multi_poll() here. On 14.04 the request entry slot is
+        // already NULLed once the worker is inside aio_multi_delete(), so
+        // polling the id NULL-derefs the kernel and panics (every run did).
+        // The worker writes race_out[1] only after its delete returns, so when
+        // it is still 0xffffffff the worker is parked inside soclose() with
+        // the request unlinked but its slot still live: exactly the window the
+        // second delete needs.
         const worker_inside = race_out[1] === 0xffffffff;
         logger.debug(`worker inside delete: ${worker_inside}`);
 
-        if (worker_inside || (poll_err !== SCE_KERNEL_ERROR_ESRCH && tcp_state !== TCPS_ESTABLISHED)) {
+        if (worker_inside) {
           // PANIC: double free on the 0x80 malloc zone. important kernel
           // data may alias
           if (verbose) {
