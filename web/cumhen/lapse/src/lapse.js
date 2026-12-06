@@ -866,6 +866,7 @@ async function double_free_reqs2() {
       try {
         if (verbose) {
           logger.debug('poll: enter');
+          logger.sync('mark poll-pre');
         }
 
         fn.aio_multi_poll.invoke(which_id_addr, 1, poll_out.buffer.data());
@@ -873,10 +874,18 @@ async function double_free_reqs2() {
         const poll_err = poll_out[0] >>> 0;
         logger.debug(`poll_err: 0x${poll_err.toString(16)}`);
 
+        if (verbose) {
+          logger.sync(`mark poll-post 0x${poll_err.toString(16)}`);
+        }
+
         const info_addr = mem.alloc(TCP_INFO_SIZE);
 
         const info_size_addr = mem.alloc(4);
         arw.view(info_size_addr).setInt32(0, TCP_INFO_SIZE, true);
+
+        if (verbose) {
+          logger.sync('mark gso-pre');
+        }
 
         if (fn.getsockopt.invoke(connected_sock, IPPROTO_TCP, TCP_INFO, info_addr, info_size_addr) === -1) {
           throw new SyscallError(`Unable to get socket option for fd ${connected_sock} !!`);
@@ -884,6 +893,10 @@ async function double_free_reqs2() {
 
         const tcp_state = arw.view(info_addr).getInt8(0);
         logger.debug(`tcp_state: ${tcp_state}`);
+
+        if (verbose) {
+          logger.sync(`mark gso-post ${tcp_state}`);
+        }
 
         mem.free(info_addr);
         mem.free(info_size_addr);
