@@ -198,30 +198,19 @@ async function spawn_race_worker(aio_ids_addr, outs_addr) {
     'register',
     'aio_delete',
     `(verbose) => {
-      const buf = mem.alloc(1);
       const t0 = performance.now();
 
-      arw.view(buf).setUint8(0, 1);
+      if (verbose) logger.debug('worker delete entering aio_multi_delete');
 
-      if (verbose) logger.debug('gated delete waiting at gate');
-
-      fn.read.invoke(self.gate_r, buf, 1);
-
-      if (verbose) logger.debug('gated delete released');
-
-      fn.write.invoke(self.ack_w, buf, 1);
-
-      const t1 = performance.now();
-
-      if (verbose) logger.debug('gated delete entering aio_multi_delete');
-
+      // Upstream flow: run the delete immediately. The worker blocks inside
+      // soclose() once the client send queue is non-empty, which is the window
+      // the main thread races against. It must never be suspended: a parked
+      // soclose() never sends the FIN, so the peer stays ESTABLISHED forever.
       fn.aio_multi_delete.invoke(self.ids_addr, 1, self.outs_addr);
 
       if (verbose) {
-        logger.debug('gated delete returned after ' + (performance.now() - t1).toFixed(1) + ' ms (total ' + (performance.now() - t0).toFixed(1) + ' ms)');
+        logger.debug('worker delete returned after ' + (performance.now() - t0).toFixed(1) + ' ms');
       }
-
-      mem.free(buf);
 
       return true;
     }`,
@@ -696,63 +685,9 @@ async function double_free_reqs2() {
     }
     active_connected_sock = connected_sock;
 
-    // Shrink the accepted side too: inheritance of SO_RCVBUF from the listener
-    // is not guaranteed across IP stacks, and a default-sized receive buffer
-    // would swallow the whole client send queue and defeat the linger wait.
-    const conn_rcvbuf_addr = mem.alloc(4);
-    arw.view(conn_rcvbuf_addr).setInt32(0, 0x1000, true);
-    fn.setsockopt.invoke(connected_sock, SOL_SOCKET, SO_RCVBUF, conn_rcvbuf_addr, 4);
-    mem.free(conn_rcvbuf_addr);
-
     // force soclose() to sleep
     if (fn.setsockopt.invoke(client_sock, SOL_SOCKET, SO_LINGER, client_linger.addr, linger.sizeof) === -1) {
       throw new SyscallError(`Unable to set socket option for fd ${client_sock} !!`);
-    }
-
-    // SO_LINGER only blocks while the send buffer still holds unacknowledged
-    // bytes, so leave the peer's receive window closed by never reading from
-    // connected_sock and filling the client's send queue until the send fails
-    // with EAGAIN. Without this the loopback peer ACKs the FIN immediately and
-    // the worker's final _fdrop()/soclose() completes in ~2 ms, far too fast to
-    // suspend it inside the syscall.
-    //
-    // Both fcntl(F_SETFL, O_NONBLOCK) and ioctl(FIONBIO) return EACCES on a
-    // connected PS4 socket, so the descriptor is never switched: each send
-    // carries MSG_DONTWAIT instead, which the socket layer honours per call.
-    const fillbuf = mem.alloc(0x4000);
-    mem.bset(fillbuf, 0x4000, 0x41);
-
-    // MSG_DONTWAIT is honoured per call on FreeBSD, but add a socket send
-    // timeout as a belt-and-braces guard: if a firmware ignores the flag, a
-    // blocking send still gives up instead of hanging the main thread forever.
-    const sndtimeo_addr = mem.alloc(16);
-    arw.view(sndtimeo_addr).setBInt(0, 0, true); // tv_sec
-    arw.view(sndtimeo_addr).setBInt(8, 100000, true); // tv_usec = 100 ms
-    fn.setsockopt.invoke(client_sock, SOL_SOCKET, SO_SNDTIMEO, sndtimeo_addr, 16);
-    mem.free(sndtimeo_addr);
-
-    let fill_bytes = 0;
-    let fill_errno = 0;
-
-    // Fill the client send queue until it genuinely refuses more data. 8 KB
-    // was far under SO_SNDBUF, so loopback ACKed everything and soclose()
-    // returned immediately, letting the worker finish before we could suspend
-    // it inside the syscall. Sending until EAGAIN parks the worker in soclose.
-    for (let n = 0; n < 512; n++) {
-      const written = fn.sendto.invoke(client_sock, fillbuf, 0x400, MSG_DONTWAIT, 0, 0);
-
-      if (written <= 0n) {
-        fill_errno = errno();
-        break;
-      }
-
-      fill_bytes += Number(written);
-    }
-
-    mem.free(fillbuf);
-
-    if (i < 3) {
-      logger.debug(`send queue filled: ${fill_bytes} (stop errno ${fill_errno})`);
     }
 
     reqs1[which_req].fd = client_sock;
@@ -808,208 +743,74 @@ async function double_free_reqs2() {
 
     const race_task = race_worker.execute('aio_delete', verbose);
 
-    if (verbose) {
-      logger.debug('worker handoff: releasing gate');
-    }
-
-    // release the worker from its blocking gate read. it acks from inside
-    // aio_delete() right before entering the syscall, so when this read
-    // returns the worker is already on its way into the delete.
-    const gate_ret = fn.write.invoke(race_gate[1], one_addr, 1);
-    const ack_ret = fn.read.invoke(race_ack[0], one_addr, 1);
-
-    if (verbose) {
-      logger.debug('worker handoff: acked');
-      logger.sync('mark ack-read');
-    }
-
-    if (gate_ret.eq(-1) || ack_ret.eq(-1)) {
-      throw new SyscallError('Unable to hand off to race worker !!');
-    }
-
-    if (fn.sched_yield.invoke() === -1) {
-      throw new SyscallError('Unable to yield scheduler !!');
-    }
-
-    // Both threads share core 7. nanosleeping here hands the core to the
-    // worker so it can enter aio_multi_delete(), unlink the request and park
-    // inside soclose() waiting for the linger drain. Without this pause the
-    // suspend below can land before the worker has even looked the id up,
-    // which turns the second delete into a plain single free.
-    if (verbose) {
-      logger.debug('settle: nanosleep 2 ms');
-    }
-
-    nsleep(2000000);
-
-    if (verbose) {
-      logger.debug('settle: done');
-    }
-
-    if (fn.sched_yield.invoke() === -1) {
-      throw new SyscallError('Unable to yield scheduler !!');
-    }
-
-    // both threads share core 7. after the yield the worker either sleeps
-    // inside soclose() or has already completed. catch it in the former case.
-    let suspend_ret = -1;
-
-    if (wtid > 0 && fn.thr_suspend_ucontext !== undefined && fn.thr_resume_ucontext !== undefined) {
-      suspend_ret = fn.thr_suspend_ucontext.invoke(wtid);
-    }
-
-    const suspended = suspend_ret === 0;
-
-    if (verbose) {
-      logger.debug(`suspend worker ${wtid}: ${suspend_ret}`);
-      logger.sync(`mark suspend ${suspend_ret}`);
-    }
-
+    // Upstream 14.04 race. Start the worker delete, yield so it can enter
+    // aio_multi_delete(), then poll the target request and inspect the peer
+    // socket. When the worker's final _fdrop() reaches soclose() it sends the
+    // FIN, which moves the accepted socket out of ESTABLISHED while the
+    // request is still live; that is the instant to race a second delete.
+    //
+    // Never suspend the worker here. A suspended soclose() cannot send the
+    // FIN, so tcp_state stays 4 and the second delete is never taken (which
+    // is exactly what every 12:46/12:48 run did).
     let won_race_this = false;
 
-    // Only a successfully suspended worker can be raced. If suspend failed
-    // the worker has already finished its delete, so polling would only
-    // return ESRCH and the extra delete would be unsafe.
-    if (suspended) {
-      try {
-        // The worker writes race_out[1] only after aio_multi_delete() returns.
-        // While it is still 0xffffffff the worker is parked inside soclose()
-        // with the request already unlinked but its slot still live, which is
-        // exactly the window the second delete needs.
-        //
-        // If it is no longer 0xffffffff the worker already returned and the
-        // kernel has set obj->ao_entries[req_idx] = NULL. Polling that id
-        // dereferences NULL and panics the console, so never poll in that
-        // case. Just resume and let the loop retry with a fresh request.
-        const worker_inside = race_out[1] === 0xffffffff;
+    if (fn.sched_yield.invoke() === -1) {
+      throw new SyscallError('Unable to yield scheduler !!');
+    }
 
-        if (verbose) {
-          logger.debug(`worker inside delete: ${worker_inside} (0x${(race_out[1] >>> 0).toString(16)})`);
-          logger.sync(`mark worker-state ${worker_inside ? 'inside' : 'done'} 0x${(race_out[1] >>> 0).toString(16)}`);
-        }
+    const info_addr = mem.alloc(TCP_INFO_SIZE);
+    const info_size_addr = mem.alloc(4);
 
-        if (!worker_inside) {
-          if (verbose) {
-            logger.debug('worker already finished delete; skipping second delete');
-          }
-        } else {
-          // Do NOT call aio_multi_poll() here. On 14.04 every run panicked
-          // inside the poll while the worker was suspended in the delete
-          // (last line was always 'mark poll-pre'). The worker writes
-          // race_out[1] only after its syscall returns, so
-          // race_out[1] === 0xffffffff already proves the delete has not
-          // completed.
-          //
-          // The peer TCP state is the remaining gate, but it is still
-          // ESTABLISHED here: the client's send buffer was filled until EAGAIN,
-          // so the FIN is stuck behind unacknowledged bytes and the peer has
-          // not seen the close. Drain the accepted side now; the ACKs let the
-          // stack flush the queued data and send the FIN, moving the peer to
-          // CLOSE_WAIT while SO_LINGER keeps the suspended worker asleep in
-          // soclose().
-          const drainbuf = mem.alloc(0x1000);
-          const rcvtimeo_addr = mem.alloc(16);
-          arw.view(rcvtimeo_addr).setBInt(0, 0, true); // tv_sec
-          arw.view(rcvtimeo_addr).setBInt(8, 50000, true); // tv_usec = 50 ms
-          fn.setsockopt.invoke(connected_sock, SOL_SOCKET, SO_RCVTIMEO, rcvtimeo_addr, 16);
-          mem.free(rcvtimeo_addr);
+    let tcp_state = TCPS_ESTABLISHED;
+    let poll_err = 0;
 
-          let drained = 0;
+    for (let spin = 0; spin < 250; spin++) {
+      process_aio(AIO_OP_POLL, aio_ids, which_req, 1);
+      poll_err = outs[0];
 
-          for (let n = 0; n < 256; n++) {
-            const got = fn.read.invoke(connected_sock, drainbuf, 0x1000);
-
-            if (got <= 0n) {
-              break;
-            }
-
-            drained += Number(got);
-          }
-
-          mem.free(drainbuf);
-
-          if (verbose) {
-            logger.debug(`drained peer: ${drained}`);
-            logger.sync('mark gso-pre');
-          }
-
-          const info_addr = mem.alloc(TCP_INFO_SIZE);
-
-          const info_size_addr = mem.alloc(4);
-          arw.view(info_size_addr).setInt32(0, TCP_INFO_SIZE, true);
-
-          let tcp_state = TCPS_ESTABLISHED;
-
-          // The FIN is processed by the network stack asynchronously, so give
-          // it a few milliseconds to move the peer out of ESTABLISHED.
-          for (let n = 0; n < 20; n++) {
-            arw.view(info_size_addr).setInt32(0, TCP_INFO_SIZE, true);
-
-            if (fn.getsockopt.invoke(connected_sock, IPPROTO_TCP, TCP_INFO, info_addr, info_size_addr) === -1) {
-              throw new SyscallError(`Unable to get socket option for fd ${connected_sock} !!`);
-            }
-
-            tcp_state = arw.view(info_addr).getInt8(0);
-
-            if (tcp_state !== TCPS_ESTABLISHED) {
-              break;
-            }
-
-            nsleep(2000000);
-          }
-
-          logger.debug(`tcp_state: ${tcp_state}`);
-
-          if (verbose) {
-            logger.sync(`mark gso-post ${tcp_state}`);
-          }
-
-          mem.free(info_addr);
-          mem.free(info_size_addr);
-
-          // Only take the second delete when the worker is still parked in
-          // soclose() and the peer has observed the close (state left
-          // ESTABLISHED). Otherwise we would be freeing a live request.
-          if (tcp_state !== TCPS_ESTABLISHED) {
-            // PANIC: double free on the 0x80 malloc zone. important kernel
-            // data may alias
-            if (verbose) {
-              logger.debug('main delete: enter');
-              logger.sync('mark main-delete-enter');
-            }
-
-            fn.aio_multi_delete.invoke(which_id_addr, 1, race_out_addr);
-
-            if (verbose) {
-              logger.debug('main delete: returned');
-              logger.sync('mark main-delete-returned');
-            }
-
-            won_race_this = true;
-          }
-        }
-      } finally {
-        if (wtid > 0 && fn.thr_resume_ucontext !== undefined) {
-          if (verbose) {
-            logger.debug('resume: enter');
-          }
-
-          const resume_ret = fn.thr_resume_ucontext.invoke(wtid);
-
-          if (verbose) {
-            logger.debug(`resume worker ${wtid}: ${resume_ret}`);
-            logger.sync(`mark resume-done ${resume_ret}`);
-          }
-        }
+      if (poll_err === SCE_KERNEL_ERROR_ESRCH) {
+        break;
       }
-    } else {
+
+      arw.view(info_size_addr).setInt32(0, TCP_INFO_SIZE, true);
+
+      if (fn.getsockopt.invoke(connected_sock, IPPROTO_TCP, TCP_INFO, info_addr, info_size_addr) !== -1) {
+        tcp_state = arw.view(info_addr).getInt8(0);
+      }
+
+      if (tcp_state !== TCPS_ESTABLISHED) {
+        break;
+      }
+
+      fn.sched_yield.invoke();
+
+      nsleep(200000);
+    }
+
+    if (verbose) {
+      logger.debug(`poll_err: 0x${(poll_err >>> 0).toString(16)}, tcp_state: ${tcp_state}`);
+      logger.sync(`mark gate ${poll_err} ${tcp_state}`);
+    }
+
+    mem.free(info_addr);
+    mem.free(info_size_addr);
+
+    if (poll_err !== SCE_KERNEL_ERROR_ESRCH && tcp_state !== TCPS_ESTABLISHED) {
+      // PANIC: double free on the 0x80 malloc zone. important kernel data
+      // may alias
       if (verbose) {
-        logger.debug('suspend failed; worker already finished its delete');
+        logger.debug('main delete: enter');
+        logger.sync('mark main-delete-enter');
       }
 
-      if (wtid > 0 && fn.thr_resume_ucontext !== undefined) {
-        fn.thr_resume_ucontext.invoke(wtid);
+      fn.aio_multi_delete.invoke(which_id_addr, 1, race_out_addr);
+
+      if (verbose) {
+        logger.debug('main delete: returned');
+        logger.sync('mark main-delete-returned');
       }
+
+      won_race_this = true;
     }
 
     await race_task;

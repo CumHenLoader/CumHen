@@ -231,8 +231,77 @@
     } catch (e) {}
   }
 
+  // One-tab lease. Overlapping tabs run two chains on the same socket/AIO
+  // state, which breaks the race timing and can panic the console. A lease is
+  // renewed every 4 s and expires after 12 s, so a crashed tab unblocks the
+  // next attempt without a manual reset. ?force=1 bypasses it.
+  var LEASE_KEY = "cumhen.lapse.lease";
+  var LEASE_MS = 12000;
+  var leaseTimer = null;
+
+  function leaseId() {
+    try {
+      var raw = localStorage.getItem(LEASE_KEY) || "";
+      return raw.split(":").slice(1).join(":");
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function leaseOwner() {
+    try {
+      var raw = localStorage.getItem(LEASE_KEY);
+      if (!raw) return null;
+      var parts = raw.split(":");
+      var t = parseInt(parts[0], 10) || 0;
+      var id = parts.slice(1).join(":");
+      if (!id || id === SESSION) return null;
+      if (Date.now() - t > LEASE_MS) return null;
+      return id;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function claimLease() {
+    if (new URLSearchParams(location.search).get("force") === "1") return true;
+    if (leaseOwner()) return false;
+    try {
+      localStorage.setItem(LEASE_KEY, Date.now() + ":" + SESSION);
+      if (leaseTimer) clearInterval(leaseTimer);
+      leaseTimer = setInterval(function () {
+        if (leaseId() === SESSION) {
+          try {
+            localStorage.setItem(LEASE_KEY, Date.now() + ":" + SESSION);
+          } catch (e) {}
+        }
+      }, 4000);
+      return true;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function releaseLease() {
+    if (leaseId() === SESSION) {
+      try {
+        localStorage.removeItem(LEASE_KEY);
+      } catch (e) {}
+    }
+    if (leaseTimer) {
+      clearInterval(leaseTimer);
+      leaseTimer = null;
+    }
+  }
+
   async function run() {
     if (started) return;
+
+    if (!claimLease()) {
+      logger.error("another CumHen tab is already running — close it and reload (or add ?force=1)");
+      return;
+    }
+
     started = true;
 
     bumpStarts();
@@ -265,6 +334,7 @@
 
     logger.info("Made by Whitelist and Plide");
     ship();
+    releaseLease();
 
     if (failed) retry_after_failure();
   }
@@ -280,6 +350,11 @@
 
     if (auto && startsInLastTwoMinutes() >= 2) {
       if (stage) stage.textContent = "previous runs crashed — press Start once";
+      auto = false;
+    }
+
+    if (auto && leaseOwner()) {
+      if (stage) stage.textContent = "another CumHen tab is running — reload in 15s (or ?force=1)";
       auto = false;
     }
 
@@ -302,6 +377,7 @@
   });
 
   window.addEventListener("pagehide", function () {
+    releaseLease();
     var text = LOG.join("\n");
     try {
       navigator.sendBeacon(
