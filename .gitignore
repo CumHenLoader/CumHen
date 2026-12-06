@@ -1,0 +1,16 @@
+# Local-only material: never publish console dumps, logs, or third-party site copies.
+Leaked New Pup/
+upstream/
+plide-main/
+web/logs/
+docs/VECTOR.md
+
+# Tool/build output
+__pycache__/
+*.pyc
+*.o
+*.elf
+*.bin.tmp
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+{
+ "firmware": "14.04",
+ "kind": "PS4HEN 2.2.0 BETA build 189 raw payload",
+ "source": "upstream/ps4-hen-189/hen.bin",
+ "image_sha256": "2de1daf69b84906ce0ef18a1d5a37c96b5ee37bd9d8d28027512e4789948a134",
+ "image_size": 501920,
+ "entry": "relative jmp at 0x0 -> 0x4b7b",
+ "note": "Raw -fpie payload. It installs its own 14.04 kernel patch set, so it is loaded after the verified bootstrap with mmap(0) and no fixed base."
+}

@@ -1,0 +1,173 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CumHen leak probe</title>
+<style>
+ body{background:#120f0d;color:#e8ddcb;font:13px/1.5 Consolas,monospace;margin:0;padding:14px}
+ pre{white-space:pre-wrap;word-break:break-word;margin:0}
+</style>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  "use strict";
+  var SESSION = "diag-" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  var LOG = [];
+  var out = document.getElementById("out");
+  var timer = null;
+
+  function ship() {
+    out.textContent = LOG.join("\n");
+    if (timer) return;
+    timer = setTimeout(function () {
+      timer = null;
+      try {
+        fetch("/log?session=" + encodeURIComponent(SESSION), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: LOG.join("\n"),
+        }).catch(function () {});
+      } catch (e) {}
+    }, 600);
+  }
+
+  function log(s) {
+    LOG.push(new Date().toTimeString().slice(0, 8) + "  " + s);
+    ship();
+  }
+
+  function desc(v) {
+    if (v === undefined) return "undefined";
+    if (v === null) return "null";
+    var o = "?";
+    try { o = Object.prototype.toString.call(v); } catch (e) { o = "toString-threw"; }
+    return typeof v + "/" + o + (v === globalThis ? "/GLOBALTHIS" : "");
+  }
+
+  function makeLeak() {
+    class Leaker { leak() { return super.foo; } }
+    Leaker.prototype.__proto__ = new Proxy({}, {
+      get: function (target, property, receiver) { return receiver; },
+    });
+    return Leaker.prototype.leak;
+  }
+
+  function probe(label, thisArg) {
+    try {
+      var leak = makeLeak();
+      var scope = arguments.length > 1 ? leak.call(thisArg) : leak();
+      var dp;
+      try {
+        Object.defineProperty(scope, "a", { get: function () { return 41; }, configurable: true });
+        dp = "defineProperty=ok a=" + scope.a;
+      } catch (e) {
+        dp = "defineProperty=THREW " + e.message;
+      }
+      log(label + ": scope=" + desc(scope) + " " + dp);
+    } catch (e) {
+      log(label + ": CALL-THREW " + e.message);
+    }
+  }
+
+  function addrofTrial(label, thisArg) {
+    try {
+      var leak = makeLeak();
+      var scope = arguments.length > 1 ? leak.call(thisArg) : leak();
+      var t1 = { tag: 0x1111 };
+      var t2 = { tag: 0x2222 };
+      var getter = function () {};
+      for (var i = 0; i < 0x10000; i++) getter[i] = i;
+      getter[0] = t1;
+      getter[1] = t2;
+      Object.defineProperty(scope, "a", { get: getter, configurable: true });
+      var wrapped = Object(scope.a);
+      var s = wrapped.toString();
+      log(label + ": typeof(scope.a)=" + desc(scope.a)
+          + " wrapped=" + desc(wrapped)
+          + " str=" + JSON.stringify(s.slice(0, 48)) + " len=" + s.length);
+    } catch (e) {
+      log(label + ": THREW " + e.message);
+    }
+  }
+
+  window.cumhenDiag = { log: log, desc: desc, makeLeak: makeLeak, probe: probe, addrofTrial: addrofTrial };
+
+  log("ua=" + navigator.userAgent);
+  log("window===globalThis: " + (window === globalThis));
+  log("typeof Proxy: " + typeof Proxy + " typeof BigInt: " + typeof BigInt);
+  log("classic strict? yes (this script has use strict)");
+
+  probe("classic-unbound");
+  probe("classic-globalThis", globalThis);
+  probe("classic-plain", {});
+  probe("classic-makeproto", (function () { var l = makeLeak(); return l; })());
+
+  addrofTrial("classic-addrof-unbound");
+  addrofTrial("classic-addrof-plain", {});
+
+  try {
+    Object.defineProperty(window, "diagWinProp", { value: 7, configurable: true });
+    log("window.defineProperty: ok value=" + window.diagWinProp);
+  } catch (e) {
+    log("window.defineProperty: THREW " + e.message);
+  }
+})();
+</script>
+<script type="module">
+function desc(v) {
+  if (v === undefined) return "undefined";
+  if (v === null) return "null";
+  var o = "?";
+  try { o = Object.prototype.toString.call(v); } catch (e) { o = "toString-threw"; }
+  return typeof v + "/" + o + (v === globalThis ? "/GLOBALTHIS" : "");
+}
+function makeLeak() {
+  class Leaker { leak() { return super.foo; } }
+  Leaker.prototype.__proto__ = new Proxy({}, {
+    get: function (target, property, receiver) { return receiver; },
+  });
+  return Leaker.prototype.leak;
+}
+function probe(label, thisArg) {
+  try {
+    var leak = makeLeak();
+    var scope = arguments.length > 1 ? leak.call(thisArg) : leak();
+    var dp;
+    try {
+      Object.defineProperty(scope, "a", { get: function () { return 41; }, configurable: true });
+      dp = "defineProperty=ok a=" + scope.a;
+    } catch (e) {
+      dp = "defineProperty=THREW " + e.message;
+    }
+    window.cumhenDiag.log(label + ": scope=" + desc(scope) + " " + dp);
+  } catch (e) {
+    window.cumhenDiag.log(label + ": CALL-THREW " + e.message);
+  }
+}
+function addrofTrial(label, thisArg) {
+  try {
+    var leak = makeLeak();
+    var scope = arguments.length > 1 ? leak.call(thisArg) : leak();
+    var t1 = { tag: 0x1111 };
+    var t2 = { tag: 0x2222 };
+    var getter = function () {};
+    for (var i = 0; i < 0x10000; i++) getter[i] = i;
+    getter[0] = t1;
+    getter[1] = t2;
+    Object.defineProperty(scope, "a", { get: getter, configurable: true });
+    var wrapped = Object(scope.a);
+    var s = wrapped.toString();
+    window.cumhenDiag.log(label + ": typeof(scope.a)=" + desc(scope.a)
+        + " wrapped=" + desc(wrapped)
+        + " str=" + JSON.stringify(s.slice(0, 48)) + " len=" + s.length);
+  } catch (e) {
+    window.cumhenDiag.log(label + ": THREW " + e.message);
+  }
+}
+
+probe("module-unbound");
+probe("module-globalThis", globalThis);
+probe("module-plain", {});
+addrofTrial("module-addrof-unbound");
+addrofTrial("module-addrof-plain", {});
+window.cumhenDiag.log("module: done");
+</script>

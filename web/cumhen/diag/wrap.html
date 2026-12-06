@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<pre id="out">loading</pre>
+<script>
+  window.__errs = [];
+  window.onerror = function (message, source, line, column) {
+    window.__errs.push(String(message) + " @" + line + ":" + column);
+    return true;
+  };
+  window.logger = {
+    verbose: false,
+    init: function () {},
+    info: function () {},
+    error: function () {},
+    debug: function () {},
+    log: function () {},
+  };
+  window.impl = {};
+</script>
+<script src="../lapse/src/misc.js"></script>
+<script src="../lapse/src/userland.js"></script>
+<script>
+(function () {
+  var mem = new Uint8Array(0x4000);
+  var fake = {
+    view: new Uint8Array(0x100),
+    lastLo: 0,
+    lastHi: 0,
+    aimed: false,
+    aim64: function (lo, hi) {
+      this.lastLo = lo >>> 0;
+      this.lastHi = hi >>> 0;
+      this.aimed = true;
+      if (this.lastHi === 0 && this.lastLo + 0x100 <= mem.length) {
+        this.view.set(mem.subarray(this.lastLo, this.lastLo + 0x100));
+      } else {
+        this.view.fill(0);
+      }
+    },
+    restore: function () {
+      if (this.aimed && this.lastHi === 0 && this.lastLo + this.view.length <= mem.length) {
+        mem.set(this.view, this.lastLo);
+      }
+      this.aimed = false;
+    },
+    setLeakSlot: function (obj) {
+      mem[0x2000] = 0x11; mem[0x2001] = 0x22; mem[0x2002] = 0x33; mem[0x2003] = 0x44;
+      mem[0x2004] = 0x55; mem[0x2005] = 0x66; mem[0x2006] = 0x77; mem[0x2007] = 0x88;
+    },
+    clearLeakSlot: function () {},
+    leakSlotAddress: 0x2000,
+    setLeakSlotBytes: function () {},
+  };
+  arw.carrier = fake;
+
+  mem[0x1000] = 0x78; mem[0x1001] = 0x56; mem[0x1002] = 0x34; mem[0x1003] = 0x12;
+  mem[0x1004] = 0xef; mem[0x1005] = 0xcd; mem[0x1006] = 0xab; mem[0x1007] = 0x90;
+
+  var lines = [];
+  lines.push("u32=" + arw.view(0x1000).getUint32(0, true).toString(16));
+  lines.push("i32=" + arw.view(0x1000).getInt32(0, true));
+  lines.push("bint=" + arw.view(0x1000).getBInt(0, true).toString());
+  lines.push("u8=" + arw.view(0x1003).getUint8(0));
+  lines.push("addrof=" + arw.addrof({}).toString());
+
+  arw.view(0x1000).setUint32(4, 0xdeadbeef, true);
+  lines.push("write_u32=" + arw.view(0x1004).getUint32(0, true).toString(16));
+  arw.view(0x1000).setBInt(0, new BInt(0x11223344, 0x55667788), true);
+  lines.push("write_bint=" + arw.view(0x1000).getBInt(0, true).toString());
+  arw.view(0x1000).setBInt(0, -1, true);
+  lines.push("write_neg1=" + arw.view(0x1000).getBInt(0, true).toString());
+  arw.view(0x1000).setBInt(0, 0x123456789a, true);
+  lines.push("write_wide=" + arw.view(0x1000).getBInt(0, true).toString());
+
+  var kernel = arw.view(new BInt(0xffffffff, 0xca688000));
+  kernel.getUint8(0);
+  lines.push("kernel_aim=" + fake.lastHi.toString(16) + ":" + fake.lastLo.toString(16));
+
+  lines.push("errs=" + JSON.stringify(window.__errs));
+  document.getElementById("out").textContent = lines.join("\n");
+})();
+</script>
