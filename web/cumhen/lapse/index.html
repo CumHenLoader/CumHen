@@ -44,6 +44,7 @@
         <dt>Kernel</dt><dd>14.04 dump-verified</dd>
         <dt>Base leak</dt><dd>evf cv @ 0x785928</dd>
         <dt>Outcome</dt><dd>kernel ARW + root + PS4HEN</dd>
+        <dt>FTP</dt><dd>port 2121 (any user)</dd>
       </dl>
       <div class="lane">
         stage 1 &nbsp;<b>WebKit R/W</b><br>
@@ -52,7 +53,7 @@
         stage 4 &nbsp;<b>pktopts → pipe KARW</b><br>
         stage 5 &nbsp;<b>cred + prison patch</b><br>
         stage 6 &nbsp;<b>14.04 text patches (verified)</b><br>
-        stage 7 &nbsp;<b>PS4HEN 2.2.0 build 189</b>
+        stage 7 &nbsp;<b>PS4HEN 2.2.0 build 189 + FTP :2121</b>
       </div>
     </aside>
 
@@ -102,6 +103,6 @@
     return establishPrimitive(options);
   };
 </script>
-<script src="boot.js?v=3"></script>
+<script src="boot.js?v=4"></script>
 </body>
 </html>
