@@ -63,6 +63,20 @@
     ship();
   }
 
+  // Synchronous copy of the transcript. Unlike the beacon this only returns
+  // once the host has stored the log, so the last stored line is exactly the
+  // step the renderer was in when the console died.
+  function syncShip() {
+    var text = LOG.join("\n");
+    shipped = text;
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "/log?session=" + encodeURIComponent(SESSION) + "&sync=1", false);
+      xhr.setRequestHeader("Content-Type", "text/plain");
+      xhr.send(text);
+    } catch (e) {}
+  }
+
   function scheduleShip() {
     if (shipTimer) return;
     shipTimer = setTimeout(function () {
@@ -85,6 +99,8 @@
     info: function (msg) { this.log("[+]", msg); },
     error: function (msg) { this.log("[-]", msg); },
     debug: function (msg) { if (this.verbose) this.log("[*]", msg); },
+    // Blocking flush: returns only after the host has saved this line.
+    sync: function (msg) { this.log("[>]", msg); syncShip(); },
     log: function (prefix, msg) {
       var text = prefix + " " + String(msg).replace(/\s+$/, "");
       LOG.push(line(text));
@@ -116,7 +132,9 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
-      s.src = src;
+      // The console browser caches aggressively; version every module so a
+      // reload always picks up the current exploit build.
+      s.src = src + (src.indexOf("?") === -1 ? "?" : "&") + "v=" + Date.now();
       s.onload = function () { resolve(); };
       s.onerror = function () { reject(new Error("failed to load " + src)); };
       document.head.appendChild(s);
