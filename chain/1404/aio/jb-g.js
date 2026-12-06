@@ -1,7 +1,7 @@
-import { establishPrimitive } from "./core.js?v=1404b";
-import { installWindowP, pairStatus } from "./mem.js?v=1404b";
-import { int64 } from "./int64.js?v=1404b";
-import { offsetsFor, PS4 } from "./ps4_offsets.js?v=1404b";
+import { establishPrimitive } from "./core.js?v=1404-ready";
+import { installWindowP, pairStatus } from "./mem.js?v=1404-ready";
+import { int64 } from "./int64.js?v=1404-ready";
+import { offsetsFor, PS4 } from "./ps4_offsets.js?v=1404-ready";
 
 const outEl = document.getElementById("out");
 const stateEl = document.getElementById("state");
@@ -75,7 +75,7 @@ const SENT_HOME = (function () {
   return true;
 })();
 
-const PROBE_MODE = params.get("probe") === "1" || params.get("payload") === "probe";
+const PROBE_MODE = params.get("probe") === "1";
 const STOP_BEFORE_DOUBLE = params.get("stop") === "beforedouble";
 
 const VERBOSE = params.get("verbose") === "1";
@@ -253,11 +253,6 @@ function state(t, c) {
   stateEl.textContent = t;
   stateEl.className = c || "";
 }
-function diag(label, ok, detail) {
-  mark("DIAG", label + ": " + (ok ? "OK" : "FAIL") +
-    (detail == null || detail === "" ? "" : "  " + String(detail)));
-}
-
 function check(name, ok, detail) {
   if (ok) {
     passCount++;
@@ -266,7 +261,6 @@ function check(name, ok, detail) {
     failCount++;
     mark("PROOF-FAIL", name + (detail ? "  " + detail : ""));
   }
-  diag(name, ok, detail);
   return ok;
 }
 
@@ -654,7 +648,6 @@ let allDone = false,
         "   (promotion off: the 137 MB stays pinned)",
     );
     mark("PRIMITIVE-OK", "");
-    diag("USERLAND R/W", true, "primitive ok; read/write primitive installed");
 
     const cell = p.leakval(Math.expm1);
     const nativeFn = p.read8(
@@ -685,7 +678,6 @@ let allDone = false,
     }
 
     mark("BASES", "webkit=" + webkitBase + " libkernel=" + libkernelBase);
-    diag("KERNEL BASE", !!libkernelBase, "libkernel=" + (libkernelBase || "none"));
     const aligned = (v) => v.hi > 0 && (v.low & 0x3fff) === 0;
     if (
       !check(
@@ -785,8 +777,6 @@ let allDone = false,
       scanned++;
     }
     mark("STUBS", "seeded=" + seeded + " scanned=" + scanned);
-    diag("SYSCALL STUBS", stubAddr.size > 0,
-      "total=" + stubAddr.size + " seeded=" + seeded + " scanned=" + scanned);
     const miss = Object.keys(SYS).filter((k) => !stubAddr.has(SYS[k]));
     if (!check("syscall-page-needs-stub", miss.length === 0, miss.join(",")))
       return;
@@ -997,7 +987,7 @@ let allDone = false,
     if (params.get("afterglow")) {
       
       try {
-        const ag = await import("./afterglow-g.js?v=summary32");
+        const ag = await import("./afterglow-g.js?v=hen1404-ready");
         
         const agCtx = {
           p: p, callAddr: callAddr, bufAddr: bufAddr, errno: errno,
@@ -1009,7 +999,7 @@ let allDone = false,
         if (params.get("afterglow") === "probe") {
           ag.probeAfterglow(agCtx);
         } else {
-          await ag.runAfterglow(agCtx, { tries: 12 });
+          await ag.runAfterglow(agCtx, { tries: 8 });
         }
       } catch (agError) {
         mark("AG-FAIL", agError && agError.message ? agError.message : String(agError));
