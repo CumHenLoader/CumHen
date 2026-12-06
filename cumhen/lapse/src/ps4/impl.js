@@ -475,6 +475,12 @@ async function load_bin() {
 
   logger.info(`Created bin thread with id ${pthread_id} !!`);
 
+  // PS4HEN build 189 ships the ftpsrv plugin. It starts on 2121 by default
+  // and accepts any username, so the console is ready for modding as soon as
+  // the payload is resident.
+  logger.info('PS4HEN: payload resident');
+  logger.info('FTP: port 2121 (any username, password blank)');
+
   // The native 14.04 payload installs GoldHEN and stays resident, so do not
   // join it here: joining would wedge the WebKit thread before the page can
   // print its final line. The mmap and thread handle stay alive for the
