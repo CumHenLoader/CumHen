@@ -56,6 +56,10 @@ const FROM_LANDING = (function () {
 const SENT_HOME = (function () {
   const want = params.get("afterglow");
   if (!want || want === "probe" || FROM_LANDING) return false;
+  // The CumHen landing lives in /cumhen/, not in this directory, so the
+  // same-directory FROM_LANDING check cannot recognise it. A deliberate
+  // landing launch carries from=landing and must not be bounced home.
+  if (params.get("from") === "landing") return false;
   try {
     
     document.body.className = "fail";

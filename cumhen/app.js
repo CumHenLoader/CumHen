@@ -103,7 +103,7 @@
     altEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href =
-        "../chain/1404/aio/jb.html?afterglow=run&log=1&_t=" + Date.now();
+        "../chain/1404/aio/jb.html?afterglow=run&log=1&from=landing&_t=" + Date.now();
     });
   }
 
