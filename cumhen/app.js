@@ -23,15 +23,18 @@
 
   if (fw === 1404) {
     hintEl.textContent =
-      "14.04 detected. Primary lane: dce/kevent probe (read-only) — tests " +
-      "whether /dev/dce exposes the private kqfilter. afterglow AIO is known " +
-      "to fail on 14.04 and is kept only for logs.";
+      "14.04 detected. /dev/dce opens and kevent works, but filter -18 is " +
+      "refused (EINVAL). Primary lane now sweeps the dynamic filter ids " +
+      "-12..-47 for the one dce accepts. Read-only.";
     beginEl.disabled = false;
     if (altEl) {
       altEl.hidden = false;
       altEl.textContent = "Run the LAPSE lane instead (AIO race, still losing)";
     }
-    if (probeEl) probeEl.hidden = false;
+    if (probeEl) {
+      probeEl.hidden = false;
+      probeEl.textContent = "candidate sweep (256 sockets, heavier)";
+    }
   } else if (fw) {
     hintEl.textContent =
       "This build is " + label + ". CumHen currently ships a 14.04 chain only.";
@@ -47,7 +50,8 @@
       beginEl.disabled = true;
       beginEl.textContent = "Starting";
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&log=1&_t=" + Date.now();
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&scanids=1&log=1&_t=" +
+        Date.now();
     });
   }
 
@@ -62,7 +66,8 @@
     probeEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&log=1&_t=" + Date.now();
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&sweep=1&log=1&_t=" +
+        Date.now();
     });
   }
 })();
