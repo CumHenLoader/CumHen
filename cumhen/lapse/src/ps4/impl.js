@@ -1,4 +1,10 @@
 const MAIN_CORE = 7;
+// The AIO double free is a real race: both aio_multi_delete() calls have to be
+// inside the kernel at the same time. Two threads on the same core can never
+// overlap (the RT worker runs to completion first), so the worker gets its own
+// core. 6 is tried first; the worker falls back to MAIN_CORE if setaffinity
+// rejects it.
+const WORKER_CORE = 6;
 const syscalls = new Map();
 
 const k_proc_pid = 0xb0;
