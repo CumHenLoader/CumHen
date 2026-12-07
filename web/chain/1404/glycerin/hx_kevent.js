@@ -1667,7 +1667,7 @@ export async function runDisarmCheck(c) {
     const refill = rearm(fds[1], mark);
     const r2 = read(victim);
     const reuse = r2.rc === 0 && r2.w8 === 0xa1a1a1a1 && r2.w12 === 0xb2b2b2b2
-      ? "yes" : "no";
+      ? "yes" : (r2.len === 0 ? "unreadable" : "no");
     log("KV-FREE-REUSE", "refillFd=" + fds[1] + " rc=" + refill +
       " victim w8=0x" + r2.w8.toString(16) +
       " w12=0x" + r2.w12.toString(16) + " reuse=" + reuse);
@@ -1712,7 +1712,8 @@ export async function runDisarmCheck(c) {
         " after: rc=" + r.rc + " len=" + r.len +
         " w8=0x" + r.w8.toString(16) + " w12=0x" + r.w12.toString(16) +
         " weird=" + weird + (woff >= 0 ? " at=" + woff : ""));
-      if (weird > 0 || r.len !== RTH_LEN) { hit = f; break; }
+      // hit only if the slot is still readable and a knote-shaped word landed
+      if (r.len === RTH_LEN && weird > 0) { hit = f; break; }
       if (rearm(victim, tpl) !== 0) {
         log("KV-FREE-REARM", "failed errno=" + errnoOf());
         break;
