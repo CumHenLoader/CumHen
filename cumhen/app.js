@@ -34,7 +34,7 @@
     }
     if (probeEl) {
       probeEl.hidden = false;
-      probeEl.textContent = "dce free/reclaim check (4 sockets, read-only)";
+      probeEl.textContent = "AIO delete health (prolapse probe, no spray)";
     }
   } else if (fw) {
     hintEl.textContent =
@@ -67,7 +67,7 @@
     probeEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&freecheck=1&log=1&_t=" +
+        "../chain/1404/glycerin/jb.html?afterglow=prolapse14&log=1&_t=" +
         Date.now();
     });
   }
