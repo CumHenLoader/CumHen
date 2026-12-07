@@ -94,7 +94,7 @@
           "Handing over to the kernel stage. Do not close the tab.";
       }
       setTimeout(function () {
-        location.href = "lapse/index.html?auto=1&_t=" + Date.now();
+        location.href = "lapse/index.html?auto=1&retry=0&_t=" + Date.now();
       }, 650);
     });
   }
