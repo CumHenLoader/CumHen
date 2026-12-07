@@ -139,6 +139,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             return
+        if path.startswith("/api/finder/blob"):
+            # The glycerin lane posts probe transcripts here. We already get
+            # the screen log, so accept and ignore -- a 404 here shows up as
+            # a confusing network error mid-probe.
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self._cors()
+            self.end_headers()
+            return
         if path == "/config":
             self._json(read_config())
             return
@@ -165,6 +174,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path.split("?", 1)[0] == "/config":
                 cfg = write_config(json.loads(data.decode("utf-8") or "{}"))
                 self._json(cfg)
+                return
+            if self.path.split("?", 1)[0] == "/api/seed":
+                # Glycerin's early markers (FW/PROOF/KV14/...) are posted
+                # synchronously before the kernel stage, so they survive a
+                # renderer crash. Append them; the screen log is the main copy.
+                os.makedirs(LOG_DIR, exist_ok=True)
+                path = os.path.join(
+                    LOG_DIR, "seed-%s.txt" % time.strftime("%Y%m%d"))
+                with open(path, "ab") as f:
+                    f.write(time.strftime("%H:%M:%S ").encode() + data + b"\n")
+                self._json({"saved": os.path.basename(path)})
+                return
+            if self.path.split("?", 1)[0].startswith("/api/finder/blob"):
+                self.send_response(204)
+                self.send_header("Cache-Control", "no-store")
+                self._cors()
+                self.end_headers()
                 return
             if not self.path.startswith("/log"):
                 self.send_error(404)

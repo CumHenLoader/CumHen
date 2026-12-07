@@ -10,6 +10,7 @@
   var hintEl = document.getElementById("hint");
   var beginEl = document.getElementById("begin");
   var altEl = document.getElementById("alt");
+  var probeEl = document.getElementById("probe14");
   var stagePill = document.getElementById("cfgpill");
 
   deviceEl.textContent = /playstation/i.test(ua)
@@ -29,6 +30,7 @@
       altEl.hidden = false;
       altEl.textContent = "Run the LAPSE lane instead (AIO race, still losing)";
     }
+    if (probeEl) probeEl.hidden = false;
   } else if (fw) {
     hintEl.textContent =
       "This build is " + label + ". CumHen currently ships a 14.04 chain only.";
@@ -51,6 +53,14 @@
     altEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href = "lapse/index.html?auto=1&_t=" + Date.now();
+    });
+  }
+
+  if (probeEl) {
+    probeEl.addEventListener("click", function (e) {
+      e.preventDefault();
+      location.href =
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&log=1&_t=" + Date.now();
     });
   }
 })();
