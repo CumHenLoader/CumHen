@@ -42,20 +42,20 @@
   }
 
   if (fw === 1404) {
-    if (kernelEl) kernelEl.textContent = "14.04 / afterglow 1404";
-    if (stagePill) stagePill.textContent = "afterglow 14.04";
+    if (kernelEl) kernelEl.textContent = "14.04 / LAPSE AIO race";
+    if (stagePill) stagePill.textContent = "LAPSE 14.04";
     if (hintEl) {
       hintEl.textContent =
-        "14.04 detected. Initiate runs the afterglow chain: verified 14.04 " +
-        "offsets, patch-set preflight, then the HEN payload. The kernel stage " +
-        "can panic \u2014 full power off if it hangs.";
+        "14.04 detected. Initiate runs LAPSE: the AIO submit/delete race, " +
+        "verified 14.04 text patches, then the native PS4HEN payload. " +
+        "A lost race can panic \u2014 full power off if it hangs.";
     }
     if (beginEl) beginEl.disabled = false;
     armMeter(true);
     setLive("armed", "ready");
     if (altEl) {
       altEl.hidden = false;
-      altEl.textContent = "LAPSE lane (AIO race)";
+      altEl.textContent = "Afterglow lane (14.02 only)";
     }
     if (probeEl) {
       probeEl.hidden = false;
@@ -94,9 +94,7 @@
           "Handing over to the kernel stage. Do not close the tab.";
       }
       setTimeout(function () {
-        location.href =
-          "../chain/1404/aio/jb.html?afterglow=run&log=1&mode=kpstep" +
-          "&g=drain:16&g=drainsz:0x4000&_t=" + Date.now();
+        location.href = "lapse/index.html?auto=1&_t=" + Date.now();
       }, 650);
     });
   }
@@ -104,7 +102,8 @@
   if (altEl) {
     altEl.addEventListener("click", function (e) {
       e.preventDefault();
-      location.href = "lapse/index.html?auto=1&_t=" + Date.now();
+      location.href =
+        "../chain/1404/aio/jb.html?afterglow=run&log=1&_t=" + Date.now();
     });
   }
 
