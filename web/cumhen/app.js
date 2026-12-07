@@ -23,8 +23,9 @@
 
   if (fw === 1404) {
     hintEl.textContent =
-      "14.04 detected. Primary lane: afterglow — dump-verified 14.04 kernel " +
-      "offsets, then the HEN payload. LAPSE is kept as a second lane.";
+      "14.04 detected. Primary lane: dce/kevent probe (read-only) — tests " +
+      "whether /dev/dce exposes the private kqfilter. afterglow AIO is known " +
+      "to fail on 14.04 and is kept only for logs.";
     beginEl.disabled = false;
     if (altEl) {
       altEl.hidden = false;
@@ -45,7 +46,8 @@
     beginEl.addEventListener("click", function () {
       beginEl.disabled = true;
       beginEl.textContent = "Starting";
-      location.href = "../chain/1404/aio/index.html?_t=" + Date.now();
+      location.href =
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&log=1&_t=" + Date.now();
     });
   }
 
