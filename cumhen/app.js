@@ -23,9 +23,9 @@
 
   if (fw === 1404) {
     hintEl.textContent =
-      "14.04 detected. /dev/dce opens; filter ids -16,-17,-19,-20,-21,-22,-23 " +
-      "are accepted (-18 is EINVAL). Primary lane plants each of those on a " +
-      "256-socket RTHDR spray to find the dce filter.";
+      "14.04 detected. The sweep planted on all 7 ids and no victim changed, " +
+      "so next is a free/reclaim check: does setsockopt(IPV6_RTHDR,0) really " +
+      "release the buffer, and can a knote reuse it? Four fds, no spray.";
     beginEl.disabled = false;
     if (altEl) {
       altEl.hidden = false;
@@ -33,7 +33,7 @@
     }
     if (probeEl) {
       probeEl.hidden = false;
-      probeEl.textContent = "retry sweep with more rounds";
+      probeEl.textContent = "re-run the full sweep (256 sockets)";
     }
   } else if (fw) {
     hintEl.textContent =
@@ -50,7 +50,7 @@
       beginEl.disabled = true;
       beginEl.textContent = "Starting";
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&sweep=1&log=1&_t=" +
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&freecheck=1&log=1&_t=" +
         Date.now();
     });
   }
@@ -66,7 +66,7 @@
     probeEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&sweep=1&tries=20&attempts=3&log=1&_t=" +
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&sweep=1&log=1&_t=" +
         Date.now();
     });
   }

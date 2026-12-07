@@ -1781,7 +1781,7 @@ let mainMf = null,
           const text = tag +
             (detail === undefined || detail === ""
               ? "" : "  " + String(detail));
-          const posted = /^(KV-ATTEMPT|KV-REPACKED|KV-PLANT|KV-SWEEP|KV-HELD|KV-HELD-FAIL|KV-KVA|KV-ODD|KV-HIT-OFF|SPRAY|ARMS|NATIVES|FIN|KV14|KV14-FAIL)/.test(tag);
+          const posted = /^(KV-ATTEMPT|KV-REPACKED|KV-PLANT|KV-SWEEP|KV-HELD|KV-HELD-FAIL|KV-KVA|KV-ODD|KV-HIT-OFF|KV-FREE|SPRAY|ARMS|NATIVES|FIN|KV14|KV14-FAIL)/.test(tag);
           mark(posted ? "KV14" : "KV14-LOCAL", text);
         };
         const hxctx = {
@@ -1800,15 +1800,21 @@ let mainMf = null,
         const full = params.get("full") === "1";
         const scanIds = params.get("scanids") === "1";
         const sweep = params.get("sweep") === "1";
+        const freeCheck = params.get("freecheck") === "1";
         if (full && !params.get("tries")) params.set("tries", "32");
-        const res = scanIds
-          ? await hxmod.runFilterIdScan(hxctx)
-          : sweep
-            ? await hxmod.runFilterSweep(hxctx)
-            : full
-              ? await hxmod.runLeakProbe(hxctx)
-              : await hxmod.runFilterProbe(hxctx);
-        if (sweep) {
+        const res = freeCheck
+          ? await hxmod.runDisarmCheck(hxctx)
+          : scanIds
+            ? await hxmod.runFilterIdScan(hxctx)
+            : sweep
+              ? await hxmod.runFilterSweep(hxctx)
+              : full
+                ? await hxmod.runLeakProbe(hxctx)
+                : await hxmod.runFilterProbe(hxctx);
+        if (freeCheck) {
+          A("free spelled=" + res.freedBy + " reuse=" + res.reuse +
+            " planted=" + res.planted + " hit=" + res.hit);
+        } else if (sweep) {
           if (res.target >= 0) {
             A("sweep held filter=" + res.filterId +
               " dce=" + res.dce + " target=" + res.target +
