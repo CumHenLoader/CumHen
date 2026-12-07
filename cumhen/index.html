@@ -5,177 +5,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
-<title>CumHen — 14.04 enabler</title>
+<title>CumHen</title>
+<link rel="icon" type="image/webp" href="logo.webp">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true">
-  <span class="blob b1"></span>
-  <span class="blob b2"></span>
-  <span class="blob b3"></span>
-  <span class="grid"></span>
-  <span class="vignette"></span>
-</div>
 
-<div class="shell">
-
+<div class="wrap">
   <header class="top">
     <a class="brand" href="./">
-      <span class="logo-wrap"><img class="logo" src="logo.webp" alt="" width="40" height="40"></span>
-      <span class="wordmark">CUMHEN<span class="dot">.</span></span>
+      <img src="logo.webp" alt="" width="26" height="26">
+      <span>CumHen</span>
     </a>
-    <span class="tagline">homebrew enabler</span>
     <span class="spacer"></span>
-    <span class="chip" id="build">build 0.3</span>
+    <span class="tag" id="build">PS4 14.04</span>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse-dot"></span> PlayStation 4 &middot; firmware 14.04</p>
-        <h1>Run the enabler<br><em>on your own terms.</em></h1>
-        <p class="lede">
-          CumHen races the 14.04 AIO path straight from this page: the LAPSE
-          chain turns a submit/delete race into kernel read/write, verifies the
-          14.04 text patches before they land, and starts the native PS4HEN
-          payload. FTP comes up on <code>2121</code> once root is live.
-        </p>
+    <h1>PS4 homebrew enabler</h1>
 
-        <div class="action">
-          <button class="begin" id="begin" disabled>
-            <span class="begin-shine" aria-hidden="true"></span>
-            <span class="begin-label">Initiate</span>
-          </button>
-          <div class="action-side">
-            <p class="hint" id="hint">Detecting the console firmware from the browser user agent&hellip;</p>
-            <div class="meter" aria-hidden="true"><span id="meterfill"></span></div>
-          </div>
-        </div>
-
-        <nav class="links">
-          <a href="#" id="alt" hidden>LAPSE lane</a>
-          <a href="#" id="probe14" hidden>Afterglow preflight</a>
-          <a href="../chain/1404/glycerin/jb.html?afterglow=prolapse14&amp;log=1">AIO health probe</a>
-          <a href="../chain/1404/glycerin/jb.html?afterglow=glycerin&amp;log=1">Glycerin lane</a>
-        </nav>
-      </div>
-
-      <aside class="console-card">
-        <div class="card-top">
-          <span class="card-title">This console</span>
-          <span class="chip live" id="live"><i></i> idle</span>
-        </div>
-        <dl class="readout">
-          <dt>Device</dt>
-          <dd id="device">reading&hellip;</dd>
-          <dt>Firmware</dt>
-          <dd><span class="pill" id="fw">unknown</span></dd>
-          <dt>Host</dt>
-          <dd id="host">&mdash;</dd>
-          <dt>Kernel</dt>
-          <dd id="kernel">14.04 / LAPSE</dd>
-          <dt>Payload</dt>
-          <dd>PS4HEN 2.2.0 b189</dd>
-          <dt>Stage</dt>
-          <dd><span class="pill" id="cfgpill">LAPSE 14.04</span></dd>
-        </dl>
-        <div class="card-foot">
-          <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          <span>kernel stage ready</span>
-        </div>
-      </aside>
-    </section>
-
-    <section class="feat">
-      <div class="feat-head">
-        <h2>Payload features</h2>
-        <span class="tag" id="featcount">PS4HEN 2.2.0</span>
-      </div>
-
-      <div class="feat-grid">
-        <article class="feat-card">
-          <span class="ficon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3l7 4v5c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V7l7-4z"/>
-              <path d="M9.5 12l1.8 1.8 3.4-3.6"/>
-            </svg>
-          </span>
-          <h3>Enabler</h3>
-          <ul>
-            <li>Jailbreak &amp; sandbox escape</li>
-            <li>Debug settings menu</li>
-            <li>Debug trophies</li>
-            <li>sys_dynlib_dlsym patch</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <span class="ficon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="7" rx="2"/>
-              <rect x="3" y="13" width="18" height="7" rx="2"/>
-              <path d="M7 7.5h.01M7 16.5h.01M17 7.5h.01M17 16.5h.01"/>
-            </svg>
-          </span>
-          <h3>System</h3>
-          <ul>
-            <li>Plugin loader <i>.prx</i></li>
-            <li>External HDD &amp; format support</li>
-            <li>Rest mode support</li>
-            <li>Remote Play &amp; package install</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <span class="ficon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 17l5-5-5-5"/>
-              <path d="M12 19h8"/>
-              <path d="M13 7l3 3 4-4"/>
-            </svg>
-          </span>
-          <h3>Patches</h3>
-          <ul>
-            <li>Bypass firmware checks</li>
-            <li>Block system updates</li>
-            <li>UART enabler</li>
-            <li>Never disable screenshot</li>
-            <li>Disable ASLR</li>
-          </ul>
-        </article>
-      </div>
-    </section>
-
-    <section class="flow">
-      <article>
-        <span class="step">01</span>
-        <h3>Verify</h3>
-        <p>The page checks the firmware and refuses to run a chain on a build it was not made for.</p>
-      </article>
-      <article>
-        <span class="step">02</span>
-        <h3>Strike</h3>
-        <p>LAPSE races the AIO submit/delete path, resolves the 14.04 image, and lands the verified patches.</p>
-      </article>
-      <article>
-        <span class="step">03</span>
-        <h3>Load</h3>
-        <p>PS4HEN build 189 starts after root and installs the enabler in-process.</p>
-      </article>
-    </section>
-
-    <p class="footnote">
-      PS4HEN writes its settings to <code>/data/hen/hen.ini</code> and its
-      plugins to <code>/data/hen/</code> on first start.
+    <p class="lede">
+      Runs the kernel chain from this page and starts PS4HEN. When it
+      finishes, FTP is available on port <code>2121</code>.
     </p>
-  </main>
 
-  <footer>
-    <span>CUMHEN &mdash; 14.04</span>
-    <span class="spacer"></span>
-    <span class="made">Made by Whitelist and Plide</span>
-  </footer>
+    <button class="begin" id="begin" disabled>Start</button>
+    <p class="status" id="hint">Checking firmware&hellip;</p>
+
+    <dl class="facts">
+      <div class="row"><dt>Console</dt><dd id="device">&mdash;</dd></div>
+      <div class="row"><dt>Firmware</dt><dd id="fw">&mdash;</dd></div>
+      <div class="row"><dt>Host</dt><dd id="host">&mdash;</dd></div>
+      <div class="row"><dt>Chain</dt><dd id="chain">&mdash;</dd></div>
+    </dl>
+
+    <p class="note">
+      The race can freeze the console. If that happens, hold the power
+      button until it restarts, then open this page again.
+    </p>
+
+    <nav class="more">
+      <a href="#" id="alt" hidden>Afterglow (14.02)</a>
+      <a href="#" id="probe14" hidden>Afterglow probe</a>
+      <a href="../chain/1404/glycerin/jb.html?afterglow=prolapse14&amp;log=1">AIO probe</a>
+      <a href="../chain/1404/glycerin/jb.html?afterglow=glycerin&amp;log=1">Glycerin lane</a>
+    </nav>
+  </main>
 </div>
+
+<footer>
+  <span>CumHen</span>
+  <span class="spacer"></span>
+  <span class="made">Made by Whitelist and Plide</span>
+</footer>
 
 <script src="app.js"></script>
 </body>
