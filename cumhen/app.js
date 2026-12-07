@@ -23,9 +23,10 @@
 
   if (fw === 1404) {
     hintEl.textContent =
-      "14.04 detected. The sweep planted on all 7 ids and no victim changed, " +
-      "so next is a free/reclaim check: does setsockopt(IPV6_RTHDR,0) really " +
-      "release the buffer, and can a knote reuse it? Four fds, no spray.";
+      "14.04 detected. The dce/kevent leak is closed: the RTHDR option is " +
+      "freed cleanly, no dangling buffer. Primary lane is now glycerin — " +
+      "AIO + close(dce) UAF, 126-socket reclaim, RWX landing pad. This one " +
+      "writes kernel memory, so it can crash.";
     beginEl.disabled = false;
     if (altEl) {
       altEl.hidden = false;
@@ -33,7 +34,7 @@
     }
     if (probeEl) {
       probeEl.hidden = false;
-      probeEl.textContent = "re-run the full sweep (256 sockets)";
+      probeEl.textContent = "dce free/reclaim check (4 sockets, read-only)";
     }
   } else if (fw) {
     hintEl.textContent =
@@ -50,7 +51,7 @@
       beginEl.disabled = true;
       beginEl.textContent = "Starting";
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&freecheck=1&log=1&_t=" +
+        "../chain/1404/glycerin/jb.html?afterglow=glycerin&log=1&_t=" +
         Date.now();
     });
   }
@@ -66,7 +67,7 @@
     probeEl.addEventListener("click", function (e) {
       e.preventDefault();
       location.href =
-        "../chain/1404/glycerin/jb.html?afterglow=kv14&sweep=1&log=1&_t=" +
+        "../chain/1404/glycerin/jb.html?afterglow=kv14&freecheck=1&log=1&_t=" +
         Date.now();
     });
   }
