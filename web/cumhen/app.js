@@ -9,90 +9,54 @@
   var deviceEl = document.getElementById("device");
   var fwEl = document.getElementById("fw");
   var hostEl = document.getElementById("host");
-  var kernelEl = document.getElementById("kernel");
+  var chainEl = document.getElementById("chain");
   var hintEl = document.getElementById("hint");
   var beginEl = document.getElementById("begin");
   var altEl = document.getElementById("alt");
   var probeEl = document.getElementById("probe14");
-  var stagePill = document.getElementById("cfgpill");
-  var liveEl = document.getElementById("live");
-  var meterEl = document.getElementById("meterfill");
 
-  function setLive(cls, text) {
-    if (!liveEl) return;
-    liveEl.className = "chip live " + cls;
-    liveEl.innerHTML = "<i></i> " + text;
-  }
-
-  function armMeter(on) {
-    if (!meterEl) return;
-    meterEl.className = on ? "ready" : "";
+  function status(text, cls) {
+    if (!hintEl) return;
+    hintEl.textContent = text;
+    hintEl.className = "status" + (cls ? " " + cls : "");
   }
 
   if (deviceEl) {
-    deviceEl.textContent = /playstation/i.test(ua)
-      ? "PlayStation 4"
-      : "Unknown browser";
+    deviceEl.textContent = /playstation/i.test(ua) ? "PlayStation 4" : "Unknown browser";
   }
   if (hostEl) hostEl.textContent = location.host || "local file";
 
   if (fwEl) {
     fwEl.textContent = label;
-    fwEl.className = "pill " + (fw === 1404 ? "ok" : "bad");
+    fwEl.className = fw === 1404 ? "ok" : "bad";
   }
 
   if (fw === 1404) {
-    if (kernelEl) kernelEl.textContent = "14.04 / LAPSE AIO race";
-    if (stagePill) stagePill.textContent = "LAPSE 14.04";
-    if (hintEl) {
-      hintEl.textContent =
-        "14.04 detected. Initiate runs LAPSE: the AIO submit/delete race, " +
-        "verified 14.04 text patches, then the native PS4HEN payload. " +
-        "A lost race can panic \u2014 full power off if it hangs.";
-    }
+    if (chainEl) chainEl.textContent = "LAPSE (AIO race)";
+    status("Ready. This runs the 14.04 chain.", "ok");
     if (beginEl) beginEl.disabled = false;
-    armMeter(true);
-    setLive("armed", "ready");
     if (altEl) {
       altEl.hidden = false;
-      altEl.textContent = "Afterglow lane (14.02 only)";
+      altEl.textContent = "Afterglow (14.02)";
     }
     if (probeEl) {
       probeEl.hidden = false;
-      probeEl.textContent = "Afterglow preflight (read-only)";
+      probeEl.textContent = "Afterglow probe";
     }
   } else if (fw) {
-    if (kernelEl) kernelEl.textContent = label + " / unsupported";
-    if (stagePill) stagePill.textContent = "no chain";
-    if (hintEl) {
-      hintEl.textContent =
-        "This build is " + label + ". CumHen currently ships a 14.04 chain only.";
-    }
-    if (beginEl) beginEl.disabled = true;
-    setLive("", "idle");
+    if (chainEl) chainEl.textContent = "none for this build";
+    status("This build is " + label + ". CumHen only ships a 14.04 chain.", "bad");
   } else {
-    if (kernelEl) kernelEl.textContent = "not a console";
-    if (stagePill) stagePill.textContent = "read-only";
-    if (hintEl) {
-      hintEl.textContent =
-        "Open this page in the PS4 browser. Desktop browsers are read-only.";
-    }
-    if (beginEl) beginEl.disabled = true;
-    setLive("", "preview");
+    if (chainEl) chainEl.textContent = "read-only";
+    status("Open this page in the PS4 browser. Desktop browsers cannot run the chain.");
   }
 
   if (beginEl) {
     beginEl.addEventListener("click", function () {
       beginEl.disabled = true;
       beginEl.className = "begin running";
-      var lab = beginEl.querySelector(".begin-label");
-      if (lab) lab.textContent = "Starting\u2026";
-      if (meterEl) meterEl.className = "ready running";
-      setLive("running", "starting");
-      if (hintEl) {
-        hintEl.textContent =
-          "Handing over to the kernel stage. Do not close the tab.";
-      }
+      beginEl.textContent = "Starting\u2026";
+      status("Handing over to the kernel stage. Do not close the tab.");
       setTimeout(function () {
         location.href = "lapse/index.html?auto=1&retry=0&_t=" + Date.now();
       }, 650);

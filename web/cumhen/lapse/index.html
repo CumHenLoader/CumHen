@@ -5,158 +5,47 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
-<title>CumHen — LAPSE 14.04</title>
+<title>CumHen — 14.04</title>
 <link rel="icon" type="image/webp" href="../logo.webp">
 <link rel="stylesheet" href="../theme.css">
-<style>
-  .lap{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:44px;padding-top:40px;align-items:start}
-  .lap .side{border-right:1px solid var(--line);padding-right:30px}
-  .lap .side h2{
-    margin:0 0 16px;font-family:var(--mono);font-size:10.5px;font-weight:400;
-    letter-spacing:.22em;text-transform:uppercase;color:var(--dim);
-  }
-  .lap .readout{grid-template-columns:1fr;gap:3px 0}
-  .lap .readout dt{margin-top:11px}
-  .lap .readout dt:first-child{margin-top:0}
-  .lap .readout dd{text-align:left;font-size:12px;color:#e9e2fa}
-  .lane{
-    margin-top:22px;padding-top:16px;border-top:1px dashed rgba(167,120,255,.22);
-    font-family:var(--mono);font-size:11px;line-height:2.05;color:var(--dim);
-  }
-  .lane b{color:var(--violet-3);font-weight:400}
-  .lap h1{
-    margin:0 0 16px;font-size:clamp(30px,3.9vw,44px);line-height:1.06;
-    letter-spacing:-.03em;font-weight:600;max-width:20ch;
-  }
-  .lap h1 em{
-    font-style:normal;
-    background:linear-gradient(100deg,#c084fc,#a855f7 40%,#e879f9 70%,#c084fc);
-    background-size:180% 100%;
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;color:transparent;
-    animation:shimmer 11s linear infinite;
-  }
-  .lap p{color:var(--dim);font-size:14.5px;line-height:1.72;margin:0 0 16px;max-width:60ch}
-  .warn{
-    font-family:var(--mono);font-size:11.5px;line-height:1.65;color:#ffc2ca;
-    border:1px solid rgba(251,113,133,.32);background:rgba(251,113,133,.06);
-    padding:11px 14px;border-radius:10px;margin:0 0 20px;max-width:60ch;
-  }
-  #stage{
-    font-family:var(--mono);font-size:12px;color:#e9e2fa;
-    background:rgba(168,85,247,.08);border-left:3px solid var(--violet);
-    padding:10px 14px;border-radius:0 10px 10px 0;margin:18px 0 14px;
-    word-break:break-word;
-  }
-  #log{
-    display:block;width:100%;margin:18px 0 0;height:46vh;min-height:280px;
-    overflow:auto;padding:14px 16px;
-    font-family:var(--mono);font-size:11px;line-height:1.55;
-    color:#d8c8ff;
-    background:
-      radial-gradient(120% 100% at 0% 0%, rgba(168,85,247,.10), transparent 55%),
-      linear-gradient(180deg, rgba(18,9,34,.94), rgba(8,4,18,.97));
-    border:1px solid var(--line);border-radius:14px;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-    white-space:pre-wrap;word-break:break-word;
-  }
-  #log::-webkit-scrollbar{width:6px}
-  #log::-webkit-scrollbar-thumb{background:rgba(168,85,247,.4);border-radius:3px}
-  .lap .action{margin-top:4px}
-  .lap .hint{max-width:56ch}
-  @media(max-width:860px){
-    .lap{grid-template-columns:1fr;gap:26px;padding-top:30px}
-    .lap .side{border-right:0;border-bottom:1px solid var(--line);padding:0 0 20px}
-    #log{height:40vh}
-  }
-</style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true">
-  <span class="blob b1"></span>
-  <span class="blob b2"></span>
-  <span class="blob b3"></span>
-  <span class="grid"></span>
-  <span class="vignette"></span>
-</div>
 
-<div class="shell">
+<div class="wrap">
   <header class="top">
     <a class="brand" href="../">
-      <span class="logo-wrap"><img class="logo" src="../logo.webp" alt="" width="40" height="40"></span>
-      <span class="wordmark">CUMHEN<span class="dot">.</span></span>
+      <img src="../logo.webp" alt="" width="26" height="26">
+      <span>CumHen</span>
     </a>
-    <span class="tagline">kernel chain</span>
     <span class="spacer"></span>
-    <span class="chip">14.04 / LAPSE</span>
+    <span class="tag">14.04 / LAPSE</span>
   </header>
 
-  <div class="lap">
-    <aside class="side">
-      <h2>This run</h2>
-      <dl class="readout">
-        <dt>Stage</dt><dd>WebKit &rarr; AIO race &rarr; KARW</dd>
-        <dt>Kernel</dt><dd>14.04 dump-verified</dd>
-        <dt>Base leak</dt><dd>evf cv @ 0x785928</dd>
-        <dt>Outcome</dt><dd>kernel ARW + root + PS4HEN</dd>
-        <dt>FTP</dt><dd>port 2121 (any user)</dd>
-      </dl>
-      <div class="lane">
-        <b>01</b> &nbsp;WebKit R/W<br>
-        <b>02</b> &nbsp;AIO submit / delete race<br>
-        <b>03</b> &nbsp;evf / rthdr leak<br>
-        <b>04</b> &nbsp;pktopts &rarr; pipe KARW<br>
-        <b>05</b> &nbsp;cred + prison patch<br>
-        <b>06</b> &nbsp;14.04 text patches (verified)<br>
-        <b>07</b> &nbsp;PS4HEN 2.2.0 + FTP :2121
-      </div>
-    </aside>
+  <main>
+    <h1>Kernel chain</h1>
 
-    <main>
-      <h1>The kernel lane. <em>One attempt at a time.</em></h1>
-      <p>
-        LAPSE races the AIO submit/delete path, turns the losing request into
-        an IPv6 routing-header alias, and walks that into a kernel read/write.
-        It is the 14.04 port: the evf string and libkernel error offsets are
-        resolved against this console's own image, the dlsym/load_prx text
-        patches are byte-verified against the 14.04 dump, and the native
-        14.04 PS4HEN payload is started after root.
-      </p>
-      <p class="warn">
-        A lost race can panic the console. If the screen freezes, hold the
-        power button until it restarts, reopen this page, and run it again.
-        Nothing is written to the kernel until the race is won.
-      </p>
+    <p class="lede">
+      Runs the AIO race, then loads PS4HEN. The log below is copied to the
+      host as it goes, so a frozen console still leaves the last step.
+    </p>
 
-      <div id="stage">starting in 5&hellip;</div>
+    <button class="begin" id="start">Start</button>
+    <p class="logline" id="stage">starting in 5&hellip;</p>
 
-      <div class="action">
-        <button class="begin" id="start">
-          <span class="begin-shine" aria-hidden="true"></span>
-          <span class="begin-label">Start the chain</span>
-        </button>
-        <div class="action-side">
-          <p class="hint">Auto-runs after the countdown. The log below mirrors to the host as it goes.</p>
-          <div class="meter" aria-hidden="true"><span id="meterfill" class="ready"></span></div>
-        </div>
-      </div>
+    <pre id="log" aria-label="LAPSE log"></pre>
 
-      <pre id="log" aria-label="LAPSE log"></pre>
-
-      <p class="hint" style="margin-top:14px">
-        Full log is mirrored to the host at <code>/log?session=&hellip;</code>.
-        The page can be closed after the kernel stage starts; the console
-        keeps the run.
-      </p>
-    </main>
-  </div>
-
-  <footer>
-    <span>CUMHEN &middot; LAPSE &middot; 14.04</span>
-    <span class="spacer"></span>
-    <span class="made">Made by Whitelist and Plide</span>
-  </footer>
+    <p class="note">
+      If the screen freezes, hold the power button until the console
+      restarts, then run it again.
+    </p>
+  </main>
 </div>
+
+<footer>
+  <span>LAPSE</span>
+  <span class="spacer"></span>
+  <span class="made">Made by Whitelist and Plide</span>
+</footer>
 
 <script type="module">
   import { establishPrimitive } from "../engine/core.js";
