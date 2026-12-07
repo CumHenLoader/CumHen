@@ -103,6 +103,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def end_headers(self):
+        # The PS4 browser happily reuses a cached module across boots, which
+        # means a fixed ?v= string can serve yesterday's probe. Never let the
+        # console cache anything from this host.
+        try:
+            if b"Cache-Control" not in b"".join(self._headers_buffer):
+                self.send_header("Cache-Control", "no-store")
+        except Exception:
+            pass
+        super().end_headers()
+
     def do_GET(self):
         if self.path.startswith("/health"):
             self._json({"ok": True})

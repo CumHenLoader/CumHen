@@ -1776,7 +1776,7 @@ let mainMf = null,
       const A = function (line) { mark("KV14", line); };
       try {
         A("start - dce/kevent stage2 probe");
-        const hxmod = await import("./hx_kevent.js?v=kv14j");
+        const hxmod = await import("./hx_kevent.js?v=kv14k");
         const hxlog = function (tag, detail) {
           const text = tag +
             (detail === undefined || detail === ""
